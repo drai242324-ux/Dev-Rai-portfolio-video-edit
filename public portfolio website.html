@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Editing Portfolio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #050507;
+            color: #f4f4f5;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .reel-card {
+            aspect-ratio: 9 / 16;
+        }
+        .long-card {
+            aspect-ratio: 16 / 9;
+        }
+        /* Subtle ambient background glow */
+        .ambient-glow {
+            background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.12) 0%, rgba(5, 5, 7, 0) 70%);
+        }
+        /* Smooth fade-in animation for cards */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-card {
+            animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Shimmer sweep animation for preview loading */
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%);
+            }
+            100% {
+                transform: translateX(100%);
+            }
+        }
+        .preview-shimmer::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.06) 50%,
+                transparent 100%
+            );
+            animation: shimmer 1.6s infinite;
+        }
+        /* Hide native WebKit download button fallback */
+        video::-internal-media-controls-download-button {
+            display: none;
+        }
+        video::-webkit-media-controls-enclosure {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-500/30 selection:text-blue-200">
+
+    <!-- Ambient Top Glow -->
+    <div class="ambient-glow fixed inset-0 pointer-events-none z-0"></div>
+
+    <!-- Navigation Bar -->
+    <nav class="sticky top-0 z-40 backdrop-blur-xl bg-[#050507]/80 border-b border-white/[0.06]">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.8)]"></span>
+                <span class="font-bold tracking-tight text-white text-lg">DEV RAI<span class="text-zinc-500 font-normal">.STUDIO</span></span>
+            </div>
+            <div class="flex items-center space-x-6 text-sm text-zinc-400">
+                <span class="hidden sm:inline-flex items-center gap-2 font-mono-tech text-xs px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-emerald-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Available for Projects
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative z-10 max-w-7xl mx-auto px-6 pt-16 pb-10 text-center">
+        <p class="font-mono-tech text-xs uppercase tracking-[0.2em] text-blue-400 mb-3">High quality speed ramp, short videos,story telling producion</p>
+        <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white max-w-3xl mx-auto leading-[1.1]">
+            Selected <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-300 to-zinc-500">Video Edits</span>
+        </h1>
+        <p class="text-zinc-400 mt-4 text-base sm:text-lg max-w-xl mx-auto font-normal">
+            High-retention short-form reels and cinematic long-form productions. Click any preview to watch in full HD with audio.
+        </p>
+
+        <!-- Modern Segmented Tab Switcher -->
+        <div class="mt-10 inline-flex p-1.5 rounded-2xl bg-zinc-900/90 border border-white/[0.08] backdrop-blur-md shadow-2xl">
+            <button id="tab-short" onclick="switchTab('reel')"
+                class="relative flex items-center gap-2.5 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-zinc-950 shadow-md">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <rect x="7" y="2" width="10" height="20" rx="2.5"></rect>
+                    <path d="M10 10l5 2.5-5 2.5v-5z" fill="currentColor" stroke="none"></path>
+                </svg>
+                <span>Short Videos</span>
+                <span id="count-short" class="font-mono-tech text-[11px] px-2 py-0.5 rounded-md bg-zinc-950/10 text-zinc-800">0</span>
+            </button>
+
+            <button id="tab-long" onclick="switchTab('long')"
+                class="relative flex items-center gap-2.5 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 text-zinc-400 hover:text-white">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <rect x="2" y="5" width="20" height="14" rx="2.5"></rect>
+                    <path d="M10 9.5l5 2.5-5 2.5v-5z" fill="currentColor" stroke="none"></path>
+                </svg>
+                <span>Long Videos</span>
+                <span id="count-long" class="font-mono-tech text-[11px] px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-400">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Portfolio Grid -->
+    <main class="relative z-10 max-w-7xl mx-auto px-6 pb-24">
+        
+        <!-- Initial Database Loading Skeletons -->
+        <div id="loading-state" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+            <div class="reel-card rounded-2xl bg-zinc-900/60 border border-white/[0.05] relative overflow-hidden preview-shimmer flex items-center justify-center">
+                <div class="w-8 h-8 rounded-full border-2 border-zinc-700 border-t-blue-500 animate-spin"></div>
+            </div>
+            <div class="reel-card rounded-2xl bg-zinc-900/60 border border-white/[0.05] relative overflow-hidden preview-shimmer flex items-center justify-center">
+                <div class="w-8 h-8 rounded-full border-2 border-zinc-700 border-t-blue-500 animate-spin"></div>
+            </div>
+            <div class="reel-card rounded-2xl bg-zinc-900/60 border border-white/[0.05] relative overflow-hidden preview-shimmer hidden sm:flex items-center justify-center">
+                <div class="w-8 h-8 rounded-full border-2 border-zinc-700 border-t-blue-500 animate-spin"></div>
+            </div>
+            <div class="reel-card rounded-2xl bg-zinc-900/60 border border-white/[0.05] relative overflow-hidden preview-shimmer hidden lg:flex items-center justify-center">
+                <div class="w-8 h-8 rounded-full border-2 border-zinc-700 border-t-blue-500 animate-spin"></div>
+            </div>
+        </div>
+
+        <!-- Short Videos Grid (9:16) -->
+        <div id="reels-grid" class="hidden grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5"></div>
+
+        <!-- Long Videos Grid (16:9) -->
+        <div id="long-grid" class="hidden grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"></div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden text-center py-20 border border-dashed border-zinc-800 rounded-3xl bg-zinc-900/20">
+            <p class="text-zinc-400 text-base">No videos uploaded in this category yet.</p>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-white/[0.06] py-8 text-center text-xs text-zinc-500">
+        <p>© <span id="year"></span> Video Editing Portfolio By Dev Rai • Built for High-Impact Visuals</p>
+    </footer>
+
+    <!-- Cinematic Full HD MP4 Modal (Smooth Streaming & Always-Visible Close / Back Controls) -->
+    <div id="video-modal" class="fixed inset-0 z-50 hidden bg-black/95 flex flex-col items-center justify-center p-3 sm:p-6">
+        
+        <!-- Top Floating Bar (Always accessible on mobile & desktop) -->
+        <div class="w-full max-w-5xl flex items-center justify-between gap-3 mb-3 px-1">
+            <button type="button" onclick="closeModal()" aria-label="Back to portfolio"
+                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/15 text-white text-xs sm:text-sm font-semibold transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                </svg>
+                <span>Back</span>
+            </button>
+
+            <button type="button" onclick="closeModal()" aria-label="Close video"
+                class="w-10 h-10 rounded-full bg-white/15 hover:bg-red-500/80 active:bg-red-500 border border-white/20 text-white flex items-center justify-center transition shadow-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Main Video Card -->
+        <div class="relative w-full max-w-5xl bg-zinc-950 rounded-2xl sm:rounded-3xl overflow-hidden border border-white/[0.12] shadow-2xl flex flex-col">
+            <!-- Video Title Header -->
+            <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-zinc-900 border-b border-white/[0.08]">
+                <div class="min-w-0 pr-3">
+                    <div class="flex items-center gap-2">
+                        <span id="modal-badge" class="flex-shrink-0 font-mono-tech text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">HD MASTER</span>
+                        <h3 id="modal-title" class="text-sm sm:text-lg font-bold text-white truncate"></h3>
+                    </div>
+                    <p id="modal-desc" class="text-xs sm:text-sm text-zinc-400 truncate mt-0.5"></p>
+                </div>
+            </div>
+
+            <!-- Video Player Container -->
+            <div class="relative bg-black flex justify-center items-center w-full min-h-[240px]" oncontextmenu="return false;">
+                <!-- Modal Video Loading / Buffering Spinner -->
+                <div id="modal-loader" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/75 pointer-events-none z-10">
+                    <div class="w-10 h-10 rounded-full border-2 border-zinc-700 border-t-blue-500 animate-spin"></div>
+                    <span id="modal-loader-text" class="font-mono-tech text-[11px] uppercase tracking-widest text-zinc-300">Buffering HD Stream...</span>
+                </div>
+
+                <video
+                    id="modal-player"
+                    controls
+                    preload="metadata"
+                    controlsList="nodownload noplaybackrate"
+                    disablePictureInPicture
+                    oncontextmenu="return false;"
+                    playsinline
+                    class="w-full max-h-[72dvh] object-contain outline-none select-none relative z-20">
+                </video>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://ptmfhnvjcsuljkvxaecb.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_eG6OiTR0CXHHYsdphcYQiQ_eR7vCmoG';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+        document.getElementById('year').innerText = new Date().getFullYear();
+
+        const modalPlayer = document.getElementById('modal-player');
+        const modalLoader = document.getElementById('modal-loader');
+        const modalLoaderText = document.getElementById('modal-loader-text');
+
+        let stallTimer = null;
+
+        function showLoader(message = 'Buffering HD Stream...') {
+            modalLoaderText.innerText = message;
+            modalLoader.classList.remove('hidden');
+        }
+
+        function hideLoader() {
+            clearTimeout(stallTimer);
+            modalLoader.classList.add('hidden');
+        }
+
+        // Block right-click / long-press download menu on the video player
+        modalPlayer.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+
+        // Smooth buffering & freeze recovery for long-form streams
+        modalPlayer.addEventListener('loadstart', () => showLoader('Loading HD Stream...'));
+        modalPlayer.addEventListener('waiting', () => {
+            showLoader('Buffering HD Stream...');
+            clearTimeout(stallTimer);
+            stallTimer = setTimeout(() => {
+                if (!modalPlayer.paused && modalPlayer.readyState < 3) {
+                    showLoader('Slow connection — still buffering...');
+                }
+            }, 3500);
+        });
+        modalPlayer.addEventListener('stalled', () => {
+            showLoader('Reconnecting stream...');
+        });
+        modalPlayer.addEventListener('canplay', () => {
+            hideLoader();
+            if (modalPlayer.paused && document.getElementById('video-modal') && !document.getElementById('video-modal').classList.contains('hidden')) {
+                modalPlayer.play().catch(() => {});
+            }
+        });
+        modalPlayer.addEventListener('playing', hideLoader);
+        modalPlayer.addEventListener('error', () => {
+            clearTimeout(stallTimer);
+            showLoader('Stream error — try reopening video');
+        });
+
+        let currentTab = 'reel';
+        let shortVideos = [];
+        let longVideos = [];
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const tabShort = document.getElementById('tab-short');
+            const tabLong = document.getElementById('tab-long');
+            const countShort = document.getElementById('count-short');
+            const countLong = document.getElementById('count-long');
+            const reelsGrid = document.getElementById('reels-grid');
+            const longGrid = document.getElementById('long-grid');
+            const emptyState = document.getElementById('empty-state');
+
+            if (tab === 'reel') {
+                tabShort.className = 'relative flex items-center gap-2.5 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-zinc-950 shadow-md';
+                countShort.className = 'font-mono-tech text-[11px] px-2 py-0.5 rounded-md bg-zinc-950/10 text-zinc-800';
+
+                tabLong.className = 'relative flex items-center gap-2.5 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 text-zinc-400 hover:text-white';
+                countLong.className = 'font-mono-tech text-[11px] px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-400';
+
+                longGrid.classList.add('hidden');
+                longGrid.classList.remove('grid');
+
+                if (shortVideos.length === 0) {
+                    reelsGrid.classList.add('hidden');
+                    reelsGrid.classList.remove('grid');
+                    emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                    reelsGrid.classList.remove('hidden');
+                    reelsGrid.classList.add('grid');
+                }
+            } else {
+                tabLong.className = 'relative flex items-center gap-2.5 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-zinc-950 shadow-md';
+                countLong.className = 'font-mono-tech text-[11px] px-2 py-0.5 rounded-md bg-zinc-950/10 text-zinc-800';
+
+                tabShort.className = 'relative flex items-center gap-2.5 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 text-zinc-400 hover:text-white';
+                countShort.className = 'font-mono-tech text-[11px] px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-400';
+
+                reelsGrid.classList.add('hidden');
+                reelsGrid.classList.remove('grid');
+
+                if (longVideos.length === 0) {
+                    longGrid.classList.add('hidden');
+                    longGrid.classList.remove('grid');
+                    emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                    longGrid.classList.remove('hidden');
+                    longGrid.classList.add('grid');
+                }
+            }
+        }
+
+        function createVideoCard(video, index) {
+            const isReel = video.category === 'reel';
+            const card = document.createElement('div');
+            card.style.animationDelay = `${index * 60}ms`;
+            card.className = `animate-card opacity-0 group relative rounded-2xl overflow-hidden bg-zinc-900 border border-white/[0.08] hover:border-blue-500/50 cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.8)] ${isReel ? 'reel-card' : 'long-card'}`;
+
+            // Per-card loading overlay (shimmer + spinning ring)
+            const loaderOverlay = document.createElement('div');
+            loaderOverlay.className = 'absolute inset-0 z-10 bg-zinc-900 preview-shimmer flex flex-col items-center justify-center gap-2.5 transition-opacity duration-500';
+            loaderOverlay.innerHTML = `
+                <div class="w-8 h-8 rounded-full border-2 border-zinc-700 border-t-blue-500 animate-spin"></div>
+                <span class="font-mono-tech text-[10px] uppercase tracking-widest text-zinc-400">Loading Preview</span>
+            `;
+
+            // Auto-Playing GIF Preview
+            const img = document.createElement('img');
+            img.src = video.preview_gif_url;
+            img.alt = video.title;
+            img.loading = 'lazy';
+            img.className = 'w-full h-full object-cover opacity-0 transition-all duration-500 group-hover:scale-105';
+
+            const finishLoading = () => {
+                img.classList.remove('opacity-0');
+                img.classList.add('opacity-100');
+                loaderOverlay.classList.add('opacity-0', 'pointer-events-none');
+                setTimeout(() => loaderOverlay.remove(), 500);
+            };
+
+            img.onload = finishLoading;
+            img.onerror = () => {
+                loaderOverlay.innerHTML = `<span class="font-mono-tech text-[10px] uppercase tracking-wider text-zinc-500">Preview Unavailable</span>`;
+            };
+
+            card.appendChild(loaderOverlay);
+            card.appendChild(img);
+
+            // Overlay UI (Play Badge + Title Gradient)
+            const uiOverlay = document.createElement('div');
+            uiOverlay.innerHTML = `
+                <!-- Top Right Glass Play Indicator -->
+                <div class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/15 flex items-center justify-center text-white transition-all duration-300 group-hover:bg-blue-500 group-hover:border-blue-400 group-hover:scale-110">
+                    <svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z"></path>
+                    </svg>
+                </div>
+
+                <!-- Bottom Info Gradient Overlay -->
+                <div class="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/60 to-transparent pt-16 pb-4 px-4 flex flex-col justify-end">
+                    <span class="font-mono-tech text-[10px] uppercase tracking-wider text-blue-400 mb-1 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                        Click for Full HD
+                    </span>
+                    <h3 class="font-bold text-white text-sm sm:text-base leading-snug line-clamp-1">${video.title}</h3>
+                    ${video.description ? `<p class="text-xs text-zinc-400 line-clamp-1 mt-0.5">${video.description}</p>` : ''}
+                </div>
+            `;
+            card.appendChild(uiOverlay);
+
+            if (img.complete && img.naturalWidth > 0) {
+                finishLoading();
+            }
+
+            card.onclick = () => openModal(video);
+            return card;
+        }
+
+        async function loadPortfolio() {
+            const loadingState = document.getElementById('loading-state');
+            const reelsGrid = document.getElementById('reels-grid');
+            const longGrid = document.getElementById('long-grid');
+
+            const { data: videos, error } = await supabaseClient
+                .from('videos')
+                .select('*')
+                .order('position', { ascending: true })
+                .order('created_at', { ascending: false });
+
+            loadingState.classList.add('hidden');
+
+            if (error) {
+                console.error('Error fetching videos:', error);
+                document.getElementById('empty-state').classList.remove('hidden');
+                document.getElementById('empty-state').innerHTML = `<p class="text-red-400 text-sm">Failed to load videos: ${error.message}</p>`;
+                return;
+            }
+
+            shortVideos = videos.filter(v => v.category === 'reel');
+            longVideos = videos.filter(v => v.category === 'long');
+
+            document.getElementById('count-short').innerText = shortVideos.length;
+            document.getElementById('count-long').innerText = longVideos.length;
+
+            reelsGrid.innerHTML = '';
+            longGrid.innerHTML = '';
+
+            shortVideos.forEach((video, idx) => {
+                reelsGrid.appendChild(createVideoCard(video, idx));
+            });
+
+            longVideos.forEach((video, idx) => {
+                longGrid.appendChild(createVideoCard(video, idx));
+            });
+
+            switchTab(currentTab);
+        }
+
+        function openModal(video) {
+            const modal = document.getElementById('video-modal');
+            document.getElementById('modal-title').innerText = video.title;
+            document.getElementById('modal-desc').innerText = video.description || '';
+            document.getElementById('modal-badge').innerText = video.category === 'reel' ? 'SHORT-FORM • HD' : 'LONG-FORM • HD';
+            
+            document.body.style.overflow = 'hidden';
+            showLoader(video.category === 'long' ? 'Buffering Long-Form HD...' : 'Loading HD Stream...');
+
+            modalPlayer.pause();
+            modalPlayer.removeAttribute('src');
+            modalPlayer.load();
+
+            modalPlayer.src = video.full_mp4_url;
+            modalPlayer.load();
+            modal.classList.remove('hidden');
+
+            modalPlayer.play().catch(() => {});
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('video-modal');
+            clearTimeout(stallTimer);
+            modalPlayer.pause();
+            modalPlayer.removeAttribute('src');
+            modalPlayer.load();
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+        document.getElementById('video-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'video-modal') closeModal();
+        });
+
+        loadPortfolio();
+    </script>
+</body>
+</html>
